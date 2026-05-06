@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALL Leukemia Detector</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js"></script></head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="13" stroke="#E53E3E" stroke-width="2"/>
+      <circle cx="14" cy="14" r="7" fill="#E53E3E" opacity=".25"/>
+      <circle cx="14" cy="14" r="3" fill="#E53E3E"/>
+    </svg>
+    <span>LeukAI</span>
+  </div>
+
+  <nav>
+    <a href="#" class="nav-item active" data-page="detect">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Detect
+    </a>
+    <a href="#" class="nav-item" data-page="about">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      About
+    </a>
+    <a href="#" class="nav-item" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+      History
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <span class="api-status" id="apiStatus">
+      <span class="dot"></span> Connecting…
+    </span>
+  </div>
+</aside>
+
+<!-- ── Main ────────────────────────────────────────────────── -->
+<main>
+
+  <!-- ═══ DETECT PAGE ═══════════════════════════════════════ -->
+  <div class="page active" id="page-detect">
+
+    <header class="page-header">
+      <div>
+        <h1>Blood Smear Analysis</h1>
+        <p>Upload a Giemsa-stained blood smear image for ALL detection</p>
+      </div>
+      <div class="model-badge">ResNet50V2 · CNN</div>
+    </header>
+
+    <div class="workspace">
+
+      <!-- Upload panel -->
+      <section class="panel upload-panel">
+        <h2 class="panel-title">Upload Image</h2>
+
+        <div class="dropzone" id="dropzone">
+          <div class="dz-idle" id="dzIdle">
+            <svg class="dz-icon" viewBox="0 0 48 48" fill="none">
+              <rect x="4" y="4" width="40" height="40" rx="8" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>
+              <path d="M24 16v12M18 22l6-6 6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M14 36h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p class="dz-text">Drag & drop a blood smear image</p>
+            <p class="dz-sub">or click to browse — JPG / PNG, max 10 MB</p>
+            <button class="btn-primary" id="browseBtn">Choose File</button>
+          </div>
+
+          <div class="dz-preview hidden" id="dzPreview">
+            <img id="previewImg" src="" alt="Preview">
+            <button class="btn-ghost remove-btn" id="removeBtn">✕ Remove</button>
+          </div>
+
+          <input type="file" id="fileInput" accept="image/jpeg,image/png" hidden>
+        </div>
+
+        <button class="btn-analyze" id="analyzeBtn" disabled>
+          <span id="analyzeBtnText">Analyze Image</span>
+          <svg id="analyzeBtnSpinner" class="spinner hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        </button>
+
+        <p class="disclaimer">⚠️ For research use only. Not a clinical diagnostic tool.</p>
+      </section>
+
+      <!-- Result panel -->
+      <section class="panel result-panel" id="resultPanel">
+        <h2 class="panel-title">Result</h2>
+
+        <div class="result-empty" id="resultEmpty">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" width="64" height="64" opacity=".25">
+            <circle cx="32" cy="32" r="28"/>
+            <circle cx="32" cy="32" r="14" stroke-dasharray="3 3"/>
+            <circle cx="32" cy="32" r="5" fill="currentColor" stroke="none" opacity=".5"/>
+          </svg>
+          <p>Results will appear here</p>
+        </div>
+
+        <div class="result-content hidden" id="resultContent">
+
+          <!-- Label banner -->
+          <div class="result-banner" id="resultBanner">
+            <span class="result-icon" id="resultIcon"></span>
+            <div>
+              <div class="result-label" id="resultLabel">–</div>
+              <div class="result-sublabel" id="resultSublabel">–</div>
+            </div>
+          </div>
+
+          <!-- Confidence bar -->
+          <div class="conf-section">
+            <div class="conf-row">
+              <span>ALL (Blast)</span>
+              <span id="confALL">–</span>
+            </div>
+            <div class="conf-bar-track">
+              <div class="conf-bar" id="barALL"></div>
+            </div>
+
+            <div class="conf-row" style="margin-top:14px">
+              <span>Normal (Lymphocyte)</span>
+              <span id="confNormal">–</span>
+            </div>
+            <div class="conf-bar-track">
+              <div class="conf-bar normal" id="barNormal"></div>
+            </div>
+          </div>
+
+          <!-- Meta -->
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Confidence</span>
+              <span class="meta-val" id="metaConf">–</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Inference time</span>
+              <span class="meta-val" id="metaTime">–</span>
+            </div>
+          </div>
+
+          <!-- Recommendation -->
+          <div class="recommendation" id="recommendation"></div>
+
+        </div>
+      </section>
+
+    </div><!-- /workspace -->
+  </div><!-- /detect page -->
+
+
+  <!-- ═══ ABOUT PAGE ════════════════════════════════════════ -->
+  <div class="page" id="page-about">
+    <header class="page-header">
+      <div>
+        <h1>About This Tool</h1>
+        <p>Model architecture, dataset, and methodology</p>
+      </div>
+    </header>
+
+    <div class="about-grid">
+      <div class="about-card">
+        <h3>🧠 Model</h3>
+        <p><strong>Architecture:</strong> ResNet50V2 (transfer learning from ImageNet) + custom classification head</p>
+        <p><strong>Input:</strong> 224 × 224 RGB blood smear image</p>
+        <p><strong>Output:</strong> Softmax probabilities for [Normal, ALL]</p>
+        <p><strong>Training:</strong> Two-phase — head training then fine-tuning top ResNet layers</p>
+      </div>
+      <div class="about-card">
+        <h3>📂 Dataset</h3>
+        <p><strong>C-NMC 2019</strong> — Cancer Imaging Archive</p>
+        <p>~12,500 labeled Giemsa-stained blood smear images from 118 ALL patients and 13 controls</p>
+        <p>Classes: <code>ALL</code> (lymphoblasts) and <code>Normal</code> (mature lymphocytes)</p>
+      </div>
+      <div class="about-card">
+        <h3>🔬 Preprocessing</h3>
+        <p><strong>Resize:</strong> Bilinear to 224 × 224</p>
+        <p><strong>Stain normalization:</strong> Macenko H&E method (lab-invariant color)</p>
+        <p><strong>Augmentation:</strong> Rotation, flips, zoom, shear (training only)</p>
+        <p><strong>Class imbalance:</strong> Weighted loss via sklearn</p>
+      </div>
+      <div class="about-card">
+        <h3>📊 Performance (reported)</h3>
+        <p><strong>Accuracy:</strong> ~97–99% on C-NMC holdout set</p>
+        <p><strong>AUC-ROC:</strong> ~0.99</p>
+        <p><strong>Sensitivity:</strong> ~98% (crucial for medical screening)</p>
+        <p><em>Retrain and validate on your local dataset before clinical evaluation.</em></p>
+      </div>
+    </div>
+
+    <div class="pipeline-diagram">
+      <h2>ML Pipeline</h2>
+      <div class="pipeline-steps">
+        <div class="ps"><span>🩸</span><b>Blood Sample</b></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><span>🔬</span><b>Microscope<br>Image</b></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><span>🎨</span><b>Stain<br>Normalize</b></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><span>🧠</span><b>ResNet50V2<br>CNN</b></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><span>📊</span><b>Softmax<br>Score</b></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><span>👩‍⚕️</span><b>Doctor<br>Review</b></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══ HISTORY PAGE ══════════════════════════════════════ -->
+  <div class="page" id="page-history">
+    <header class="page-header">
+      <div>
+        <h1>Analysis History</h1>
+        <p>Your recent blood smear predictions</p>
+      </div>
+      <button class="btn-ghost" id="clearHistBtn">Clear All</button>
+    </header>
+    <div class="history-list" id="historyList">
+      <div class="history-empty" id="historyEmpty">No analyses yet. Run your first detection!</div>
+    </div>
+  </div>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../../Downloads/archive/Segmented/Pro"
+		},
+		{
+			"path": "../../Downloads/archive/Segmented/Pre"
+		},
+		{
+			"path": "../../Downloads/archive/Segmented/Early"
+		},
+		{
+			"path": "../../Downloads/archive/Segmented/Benign"
+		}
+	]
+}
